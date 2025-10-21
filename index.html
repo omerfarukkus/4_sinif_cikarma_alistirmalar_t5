@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4. Sınıf Çıkarma Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #e0e0e0;
+        }
+        .outer-frame {
+            background-color: #1B5E20; /* Daha Koyu yeşil iç kısım rengi */
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2), inset 0 0 15px rgba(0,0,0,0.4);
+            width: 90%;
+            max-width: 450px;
+            border: 4px solid #8B4513; /* Kenarlık rengi */
+        }
+        .frame-header {
+            border-bottom: 2px solid #003300; /* Çok koyu yeşil ayırıcı */
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+        }
+        .game-title {
+            font-family: 'Baloo 2', cursive;
+            color: #ffeb3b;
+            font-size: 1.75rem;
+            text-shadow: 1px 2px 2px rgba(0,0,0,0.4);
+        }
+        .problem-number {
+             font-variant-numeric: tabular-nums;
+             font-family: 'Baloo 2', cursive;
+             color: #ffffff;
+        }
+        .option-btn {
+            border-radius: 16px;
+            color: white;
+            font-weight: 800;
+            font-size: 1.75rem;
+            font-family: 'Baloo 2', cursive;
+            border: none;
+            box-shadow: 0 4px 0 0 rgba(0,0,0,0.2);
+            transition: all 0.1s ease-in-out;
+            cursor: pointer;
+        }
+        .option-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 0 rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="gameContainer" class="outer-frame">
+        <header class="frame-header flex justify-between items-center">
+            <h1 class="game-title">Çıkarma İşlemi</h1>
+            <div id="lives" class="flex gap-2 text-yellow-300">
+                <!-- Kalem ikonları buraya gelecek --></div>
+        </header>
+
+        <div class="flex justify-end my-4 relative z-10">
+             <div id="questionCounter" class="text-gray-300 font-bold text-sm bg-[#2E7D32] px-3 py-1 rounded-full">
+                1/16
+            </div>
+        </div>
+        
+        <!-- Soru Alanı --><main id="problemContainer" class="text-center mb-6 relative z-10">
+             <div class="inline-block text-right">
+                <div id="minuend" class="problem-number text-7xl font-black"></div>
+                <div class="flex items-center justify-end">
+                    <span class="text-5xl font-bold mr-4 text-gray-300">-</span>
+                    <div id="subtrahend" class="problem-number text-7xl font-black"></div>
+                </div>
+                <hr class="border-t-4 border-gray-400 mt-2">
+            </div>
+        </main>
+
+        <!-- Seçenekler --><footer id="optionsContainer" class="grid grid-cols-2 gap-3 relative z-10">
+            <!-- Seçenekler buraya gelecek --></footer>
+    </div>
+    
+    <!-- Oyun Bitti Ekranı --><div id="gameOverScreen" class="outer-frame text-center hidden">
+         <div>
+            <h2 id="gameOverTitle" class="text-4xl font-bold text-white mb-4">Oyun Bitti!</h2>
+            <p id="gameOverMessage" class="text-gray-300 text-lg mb-8">Tekrar denemek ister misin?</p>
+            <button id="restartButton" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full text-lg hover:bg-blue-700 transition-colors shadow-lg">
+                Yeniden Başla
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elementleri
+        const gameContainer = document.getElementById('gameContainer');
+        const livesContainer = document.getElementById('lives');
+        const questionCounter = document.getElementById('questionCounter');
+        const minuendEl = document.getElementById('minuend');
+        const subtrahendEl = document.getElementById('subtrahend');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const gameOverTitle = document.getElementById('gameOverTitle');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const restartButton = document.getElementById('restartButton');
+       
+        const pencilSVG = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.13,5.12L18.88,8.87M3,17.25V21H6.75L17.81,9.94L14.06,6.19L3,17.25Z" />
+            </svg>`;
+
+        // Sabit Sorular
+        const predefinedQuestions = [
+            { minuend: 1365, subtrahend: 749, answer: 616 },
+            { minuend: 1123, subtrahend: 789, answer: 334 },
+            { minuend: 4062, subtrahend: 2894, answer: 1168 },
+            { minuend: 8726, subtrahend: 6214, answer: 2512 },
+            { minuend: 1744, subtrahend: 1656, answer: 88 },
+            { minuend: 9722, subtrahend: 6672, answer: 3050 },
+            { minuend: 6994, subtrahend: 2911, answer: 4083 },
+            { minuend: 9683, subtrahend: 1274, answer: 8409 },
+            { minuend: 5355, subtrahend: 1697, answer: 3658 },
+            { minuend: 2614, subtrahend: 2607, answer: 7 },
+            { minuend: 8261, subtrahend: 1985, answer: 6276 },
+            { minuend: 5348, subtrahend: 4182, answer: 1166 },
+            { minuend: 1464, subtrahend: 102, answer: 1362 },
+            { minuend: 6435, subtrahend: 1451, answer: 4984 },
+            { minuend: 8561, subtrahend: 2302, answer: 6259 },
+            { minuend: 7397, subtrahend: 1308, answer: 6089 },
+        ];
+
+
+        // Oyun Değişkenleri
+        let questionsWithAnswers = [];
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        const TOTAL_QUESTIONS = 16;
+        const MAX_LIVES = 4;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) { console.error("Web Audio API not supported"); }
+            }
+        }
+        document.body.addEventListener('click', initAudio, { once: true });
+
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.01);
+
+            if (type === 'correct') {
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime); 
+                oscillator.frequency.linearRampToValueAtTime(783.99, audioCtx.currentTime + 0.1);
+            } else { 
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(220, audioCtx.currentTime); 
+                oscillator.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.15);
+            }
+            oscillator.start();
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.3);
+            oscillator.stop(audioCtx.currentTime + 0.3);
+        }
+        
+        function generateOptions(correctAnswer) {
+            let options = new Set([correctAnswer]);
+            while (options.size < 4) {
+                const randomFactor = Math.random() < 0.5 ? -1 : 1;
+                const randomChange = (Math.floor(Math.random() * 89) + 10);
+                let wrongAnswer = correctAnswer + (randomFactor * randomChange);
+                if (wrongAnswer > 0 && wrongAnswer !== correctAnswer) {
+                   options.add(wrongAnswer);
+                }
+            }
+            return Array.from(options).sort(() => Math.random() - 0.5);
+        }
+
+        function startGame() {
+            lives = MAX_LIVES;
+            currentQuestionIndex = 0;
+            questionsWithAnswers = predefinedQuestions.map(q => ({
+                ...q,
+                options: generateOptions(q.answer)
+            })).sort(() => Math.random() - 0.5);
+
+            gameContainer.classList.remove('hidden');
+            gameOverScreen.classList.add('hidden');
+            
+            displayQuestion();
+            updateLives();
+        }
+
+        function displayQuestion() {
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                endGame(true);
+                return;
+            }
+            questionCounter.textContent = `${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+
+            const question = questionsWithAnswers[currentQuestionIndex];
+            minuendEl.textContent = question.minuend;
+            subtrahendEl.textContent = question.subtrahend;
+            
+            optionsContainer.innerHTML = '';
+            const bgColors = ['bg-sky-400', 'bg-pink-400', 'bg-emerald-400', 'bg-amber-400'];
+
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = `option-btn w-full p-4 ${bgColors[index]}`;
+                button.onclick = () => handleAnswer(option, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleAnswer(selectedAnswer, button) {
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+            
+            const question = questionsWithAnswers[currentQuestionIndex];
+            const isCorrect = selectedAnswer === question.answer;
+
+            if (isCorrect) {
+                button.classList.add('animate-pulse');
+                playSound('correct');
+            } else {
+                button.classList.add('opacity-50');
+                lives--;
+                updateLives();
+                playSound('incorrect');
+                
+                buttons.forEach(btn => {
+                    if(parseInt(btn.textContent) === question.answer) {
+                       btn.classList.add('animate-pulse');
+                    }
+                });
+            }
+
+            if (lives <= 0) {
+                 setTimeout(() => endGame(false), 1200);
+            } else {
+                currentQuestionIndex++;
+                setTimeout(displayQuestion, 1200);
+            }
+        }
+
+        function updateLives() {
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < MAX_LIVES; i++) {
+                const pencil = document.createElement('div');
+                pencil.innerHTML = pencilSVG;
+                if(i >= lives) {
+                    pencil.classList.add('opacity-30');
+                }
+                livesContainer.appendChild(pencil);
+            }
+        }
+        
+        function endGame(isWin) {
+             gameContainer.classList.add('hidden');
+             gameOverScreen.classList.remove('hidden');
+
+             if(isWin){
+                gameOverTitle.textContent = "🎉 Tebrikler! 🎉";
+                gameOverMessage.textContent = `Tüm soruları başarıyla tamamladın! Harikasın!`;
+             } else {
+                gameOverTitle.textContent = "Oyun Bitti!";
+                gameOverMessage.textContent = "Tüm canlarını kullandın. Tekrar denemek ister misin?";
+             }
+        }
+
+        restartButton.addEventListener('click', startGame);
+        startGame();
+    </script>
+</body>
+</html>
+
